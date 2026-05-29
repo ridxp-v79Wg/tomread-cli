@@ -193,3 +193,39 @@ fn split_items(inner: &str) -> Vec<&str> {
     pieces.push(&inner[start..]);
     pieces
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_dotted_keys_under_a_table() {
+        let table = parse("[package]\nname = \"tomread\"\nedition = \"2021\"\n").unwrap();
+        assert_eq!(table.get("package.name"), Some(&Value::Str("tomread".to_string())));
+        assert_eq!(table.get("package.edition").unwrap().type_name(), "string");
+    }
+
+    #[test]
+    fn keeps_hash_inside_strings() {
+        let table = parse("note = \"a # b\" # trailing\n").unwrap();
+        assert_eq!(table.get("note"), Some(&Value::Str("a # b".to_string())));
+    }
+
+    #[test]
+    fn parses_numbers_booleans_and_arrays() {
+        let table = parse("count = -3\nratio = 0.5\nlive = true\nports = [80, 443]\n").unwrap();
+        assert_eq!(table.get("count"), Some(&Value::Int(-3)));
+        assert_eq!(table.get("ratio"), Some(&Value::Float(0.5)));
+        assert_eq!(table.get("live"), Some(&Value::Bool(true)));
+        assert_eq!(
+            table.get("ports"),
+            Some(&Value::Array(vec![Value::Int(80), Value::Int(443)]))
+        );
+    }
+
+    #[test]
+    fn reports_the_line_of_a_broken_entry() {
+        let error = parse("ok = 1\nbroken\n").unwrap_err();
+        assert_eq!(error.line, 2);
+    }
+}
