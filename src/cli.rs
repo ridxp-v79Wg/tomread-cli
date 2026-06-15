@@ -41,3 +41,33 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
     let key = key.ok_or_else(|| "missing key argument".to_string())?;
     Ok(Command::Read { file, key, type_only })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(items: &[&str]) -> Vec<String> {
+        items.iter().map(|item| item.to_string()).collect()
+    }
+
+    #[test]
+    fn reads_file_and_key() {
+        assert_eq!(
+            parse(&args(&["Cargo.toml", "package.name"])).unwrap(),
+            Command::Read {
+                file: "Cargo.toml".to_string(),
+                key: "package.name".to_string(),
+                type_only: false,
+            }
+        );
+    }
+
+    #[test]
+    fn needs_a_key_unless_listing() {
+        assert!(parse(&args(&["a.toml"])).is_err());
+        assert_eq!(
+            parse(&args(&["a.toml", "--list"])).unwrap(),
+            Command::List { file: "a.toml".to_string() }
+        );
+    }
+}
