@@ -64,4 +64,10 @@ mod tests {
         let table = parse("ports = [80, 443]\n").unwrap();
         assert_eq!(render(table.get("ports").unwrap()), "[80, 443]");
     }
+
+    #[test]
+    fn renders_nested_arrays() {
+        let table = parse("matrix = [[1, 2], [3]]\n").unwrap();
+        assert_eq!(render(table.get("matrix").unwrap()), "[[1, 2], [3]]");
+    }
 }
